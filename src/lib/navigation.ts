@@ -1,0 +1,314 @@
+import {
+  Activity,
+  BadgeDollarSign,
+  Bot,
+  Boxes,
+  BrainCircuit,
+  Briefcase,
+  ClipboardList,
+  Crown,
+  FileBarChart,
+  Fingerprint,
+  Gauge,
+  Globe2,
+  KeyRound,
+  Layers,
+  LayoutDashboard,
+  Lightbulb,
+  Plug,
+  Radar,
+  Scale,
+  ScrollText,
+  ServerCog,
+  Settings,
+  ShieldCheck,
+  ShieldQuestion,
+  Siren,
+  TrendingUp,
+  UserCircle,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+
+export interface NavItem {
+  label: string;
+  to: string;
+  icon: LucideIcon;
+  description: string;
+  end?: boolean;
+  /** Optional permission required to see this item in the sidebar. */
+  permission?: string;
+}
+
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+export const navGroups: NavGroup[] = [
+  {
+    label: 'Executive',
+    items: [
+      {
+        label: 'Executive Overview',
+        to: '/executive',
+        icon: Crown,
+        description: 'Board-level security KPIs and score',
+        permission: 'executive:read',
+        end: true,
+      },
+      {
+        label: 'Risk & Security Posture',
+        to: '/executive/risk',
+        icon: Gauge,
+        description: 'How the security score is calculated',
+        permission: 'executive:read',
+      },
+      {
+        label: 'Business Impact',
+        to: '/executive/business-impact',
+        icon: Briefcase,
+        description: 'Business view of recorded incidents',
+        permission: 'executive:read',
+      },
+      {
+        label: 'Security Trends',
+        to: '/executive/trends',
+        icon: TrendingUp,
+        description: 'Risk, attacks and coverage over time',
+        permission: 'executive:read',
+      },
+      {
+        label: 'Compliance Overview',
+        to: '/executive/compliance',
+        icon: Scale,
+        description: 'ISO 27001, SOC 2 and GDPR controls',
+        permission: 'executive:read',
+      },
+      {
+        label: 'Incident Summary',
+        to: '/executive/incidents',
+        icon: Siren,
+        description: 'Severity, resolution and attention',
+        permission: 'executive:read',
+      },
+      {
+        label: 'Recommendations',
+        to: '/executive/recommendations',
+        icon: Lightbulb,
+        description: 'Prioritized actions to reduce risk',
+        permission: 'executive:read',
+      },
+      {
+        label: 'Executive Reports',
+        to: '/executive/reports',
+        icon: FileBarChart,
+        description: 'Generate and download board reports',
+        permission: 'executive:read',
+      },
+    ],
+  },
+  {
+    label: 'Monitor',
+    items: [
+      {
+        label: 'Security Overview',
+        to: '/overview',
+        icon: LayoutDashboard,
+        description: 'Posture, traffic and incident summary',
+      },
+      {
+        label: 'Security Health Score',
+        to: '/security-health',
+        icon: Gauge,
+        description: 'Evidence-based score and category breakdown',
+        permission: 'security_health:read',
+      },
+      {
+        label: 'Traffic Analytics',
+        to: '/traffic',
+        icon: Activity,
+        description: 'Request volume and attack categories',
+      },
+      {
+        label: 'Security Events',
+        to: '/events',
+        icon: ScrollText,
+        description: 'Searchable request-level event log',
+      },
+      {
+        label: 'Security Incidents',
+        to: '/incidents',
+        icon: ShieldQuestion,
+        description: 'Investigate and resolve incidents',
+        end: true,
+      },
+      {
+        label: 'Post-Incident Reports',
+        to: '/incidents/reports',
+        icon: FileBarChart,
+        description: 'Review, approve and export reports',
+        permission: 'incident:read',
+      },
+      {
+        label: 'Incident SLA Settings',
+        to: '/incidents/sla',
+        icon: Gauge,
+        description: 'Acknowledgement and resolution targets',
+        permission: 'incident:read',
+      },
+      {
+        label: 'Investigation',
+        to: '/investigation',
+        icon: ShieldQuestion,
+        description: 'Explain why traffic was classified',
+      },
+      {
+        label: 'AI Security Analyst',
+        to: '/ai-analyst',
+        icon: BrainCircuit,
+        description: 'Ask questions about recorded telemetry',
+      },
+    ],
+  },
+  {
+    label: 'Protect',
+    items: [
+      {
+        label: 'Websites and Domains',
+        to: '/websites',
+        icon: Globe2,
+        description: 'Protected properties and origins',
+      },
+      {
+        label: 'WAF Management',
+        to: '/waf',
+        icon: ShieldCheck,
+        description: 'Managed and custom rules',
+      },
+      {
+        label: 'Security Policies',
+        to: '/policies',
+        icon: Layers,
+        description: 'Reusable policies and assignments',
+        permission: 'policy:read',
+      },
+      {
+        label: 'Environments',
+        to: '/environments',
+        icon: Boxes,
+        description: 'Development, staging and production',
+        permission: 'environment:read',
+      },
+      {
+        label: 'IP Reputation',
+        to: '/ip-reputation',
+        icon: Fingerprint,
+        description: 'Source reputation and actions',
+      },
+      {
+        label: 'Bot Management',
+        to: '/bot-management',
+        icon: Bot,
+        description: 'Verified and automated traffic',
+      },
+      {
+        label: 'Threat Intelligence',
+        to: '/threat-intelligence',
+        icon: Radar,
+        description: 'Feeds, indicators and reputation',
+      },
+      {
+        label: 'API Security',
+        to: '/api-security',
+        icon: KeyRound,
+        description: 'Endpoint posture and coverage',
+      },
+    ],
+  },
+  {
+    label: 'Operate',
+    items: [
+      {
+        label: 'Reports',
+        to: '/reports',
+        icon: FileBarChart,
+        description: 'Generate, store and download reports',
+        permission: 'report:read',
+      },
+      {
+        label: 'Integrations',
+        to: '/integrations',
+        icon: Plug,
+        description: 'Alerting, SIEM and storage',
+      },
+      {
+        label: 'Audit Logs',
+        to: '/audit-logs',
+        icon: ClipboardList,
+        description: 'Administrative activity history',
+      },
+    ],
+  },
+  {
+    label: 'Organization',
+    items: [
+      {
+        label: 'Team Management',
+        to: '/team',
+        icon: Users,
+        description: 'Members, invitations and access',
+      },
+      {
+        label: 'Roles and Permissions',
+        to: '/roles',
+        icon: ShieldCheck,
+        description: 'Role definitions and scopes',
+      },
+      {
+        label: 'Billing and Plans',
+        to: '/billing',
+        icon: BadgeDollarSign,
+        description: 'Plan, usage and invoices',
+      },
+      {
+        label: 'Organization Settings',
+        to: '/settings/organization',
+        icon: Settings,
+        description: 'Identity, security and retention',
+      },
+      {
+        label: 'User Profile',
+        to: '/profile',
+        icon: UserCircle,
+        description: 'Personal details and sessions',
+      },
+    ],
+  },
+];
+
+export const allNavItems = navGroups.flatMap((group) => group.items);
+
+export function findNavItem(pathname: string): NavItem | undefined {
+  if (pathname.startsWith('/websites/new')) {
+    return {
+      label: 'Add Website',
+      to: '/websites/new',
+      icon: ServerCog,
+      description: 'Onboard a new property',
+    };
+  }
+  if (pathname.startsWith('/waf/')) {
+    const base = allNavItems.find((item) => item.to === '/waf');
+    return base ? { ...base, label: 'WAF Rule Editor', to: pathname } : undefined;
+  }
+  return allNavItems.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
+}
+
+export const settingsLinks = [
+  { label: 'Organization Settings', to: '/settings/organization' },
+  { label: 'Team Management', to: '/team' },
+  { label: 'Roles and Permissions', to: '/roles' },
+  { label: 'Billing and Plans', to: '/billing' },
+  { label: 'User Profile', to: '/profile' },
+];

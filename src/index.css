@@ -1,0 +1,151 @@
+@import '@fontsource-variable/inter';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+
+    --background: 222 47% 6%;
+    --foreground: 210 40% 96%;
+
+    --card: 222 42% 8%;
+    --card-foreground: 210 40% 96%;
+
+    --popover: 222 44% 7%;
+    --popover-foreground: 210 40% 96%;
+
+    --primary: 160 84% 39%;
+    --primary-foreground: 164 86% 7%;
+
+    --secondary: 217 33% 14%;
+    --secondary-foreground: 210 40% 96%;
+
+    --muted: 217 33% 13%;
+    --muted-foreground: 215 20% 64%;
+
+    --accent: 217 33% 16%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 350 89% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 160 84% 39%;
+    --success-foreground: 164 86% 7%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 38 92% 8%;
+
+    --border: 215 32% 17%;
+    --input: 215 32% 19%;
+    --ring: 160 84% 39%;
+
+    --sidebar: 223 48% 4.5%;
+    --sidebar-foreground: 214 28% 82%;
+    --sidebar-accent: 217 38% 12%;
+    --sidebar-border: 217 32% 13%;
+
+    --chart-1: 160 84% 45%;
+    --chart-2: 199 89% 58%;
+    --chart-3: 38 92% 55%;
+    --chart-4: 350 89% 65%;
+    --chart-5: 258 90% 72%;
+    --chart-6: 215 20% 55%;
+
+    --radius: 0.75rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    min-width: 320px;
+    min-height: 100vh;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 100% 0%, hsla(199, 89%, 48%, 0.08), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 0% 0%, hsla(160, 84%, 39%, 0.07), transparent 55%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: hsla(160, 84%, 39%, 0.28);
+    color: hsl(var(--foreground));
+  }
+
+  *:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-balance;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-xl border border-border/80 bg-card/80 shadow-panel backdrop-blur-sm;
+  }
+
+  .hairline {
+    @apply border-border/70;
+  }
+
+  .kbd {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-muted/70 px-1.5 font-mono text-[10px] font-medium text-muted-foreground;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  .grid-fade {
+    mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
+
+/* Recharts default tooltip styling is intentionally neutralized so our own
+   tooltip surface is used consistently across charts. */
+.recharts-default-tooltip {
+  display: none !important;
+}
+
+.recharts-cartesian-axis-tick-value {
+  fill: hsl(var(--muted-foreground));
+  font-size: 11px;
+}
+
+.recharts-cartesian-grid line {
+  stroke: hsl(var(--border));
+  stroke-opacity: 0.5;
+}
+
+.recharts-surface {
+  overflow: visible;
+}
