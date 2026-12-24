@@ -2,6 +2,16 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppShell, ProtectedRoute, PublicOnlyRoute } from '@/components/layout/AppShell';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
+import { RegisterPage } from '@/pages/auth/RegisterPage';
+import { VerifyEmailPage } from '@/pages/auth/VerifyEmailPage';
+import { OnboardingEntry } from '@/onboarding/OnboardingEntry';
+import { OnboardingStepsShell } from '@/onboarding/OnboardingStepsShell';
+import { OrganizationStepPage } from '@/pages/onboarding/OrganizationStepPage';
+import { SecurityStepPage } from '@/pages/onboarding/SecurityStepPage';
+import { ProfileStepPage } from '@/pages/onboarding/ProfileStepPage';
+import { TeamStepPage } from '@/pages/onboarding/TeamStepPage';
+import { PreferencesStepPage } from '@/pages/onboarding/PreferencesStepPage';
+import { CompleteStepPage } from '@/pages/onboarding/CompleteStepPage';
 import { SecurityOverviewPage } from '@/pages/overview/SecurityOverviewPage';
 import { WebsitesPage } from '@/pages/websites/WebsitesPage';
 import { AddWebsitePage } from '@/pages/websites/AddWebsitePage';
@@ -39,6 +49,9 @@ import { IncidentSummaryPage } from '@/pages/executive/IncidentSummaryPage';
 import { RecommendationsPage } from '@/pages/executive/RecommendationsPage';
 import { ExecutiveReportsPage } from '@/pages/executive/ExecutiveReportsPage';
 import { SecurityHealthPage } from '@/pages/security-health/SecurityHealthPage';
+import { NotificationsPage } from '@/pages/notifications/NotificationsPage';
+import { DocsPage } from '@/pages/docs/DocsPage';
+import { ProductAnalyticsPage } from '@/pages/platform/ProductAnalyticsPage';
 import { RequirePermission } from '@/components/common/RequirePermission';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
@@ -48,10 +61,22 @@ export default function App() {
       <Routes>
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         </Route>
 
         <Route element={<ProtectedRoute />}>
+          <Route path="/onboarding" element={<OnboardingEntry />} />
+          <Route element={<OnboardingStepsShell />}>
+            <Route path="/onboarding/organization" element={<OrganizationStepPage />} />
+            <Route path="/onboarding/security" element={<SecurityStepPage />} />
+            <Route path="/onboarding/profile" element={<ProfileStepPage />} />
+            <Route path="/onboarding/team" element={<TeamStepPage />} />
+            <Route path="/onboarding/preferences" element={<PreferencesStepPage />} />
+            <Route path="/onboarding/complete" element={<CompleteStepPage />} />
+          </Route>
+
           <Route element={<AppShell />}>
             <Route index element={<SecurityOverviewPage />} />
             <Route path="/overview" element={<SecurityOverviewPage />} />
@@ -153,6 +178,9 @@ export default function App() {
             <Route path="/roles" element={<RolesPage />} />
             <Route path="/billing" element={<BillingPage />} />
             <Route path="/audit-logs" element={<AuditLogsPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/docs" element={<DocsPage />} />
+            <Route path="/platform/analytics" element={<ProductAnalyticsPage />} />
             <Route path="/settings/organization" element={<OrganizationSettingsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="*" element={<NotFoundPage />} />

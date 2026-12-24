@@ -1,6 +1,8 @@
 import {
   Activity,
   BadgeDollarSign,
+  Bell,
+  BookOpen,
   Bot,
   Boxes,
   BrainCircuit,
@@ -15,6 +17,7 @@ import {
   Layers,
   LayoutDashboard,
   Lightbulb,
+  PieChart,
   Plug,
   Radar,
   Scale,
@@ -36,8 +39,10 @@ export interface NavItem {
   icon: LucideIcon;
   description: string;
   end?: boolean;
-  /** Optional permission required to see this item in the sidebar. */
+  /** Optional organization permission required to see this item in the sidebar. */
   permission?: string;
+  /** When true the item is only shown to platform super admins. */
+  platformAdmin?: boolean;
 }
 
 export interface NavGroup {
@@ -248,6 +253,36 @@ export const navGroups: NavGroup[] = [
         icon: ClipboardList,
         description: 'Administrative activity history',
       },
+      {
+        label: 'Notifications',
+        to: '/notifications',
+        icon: Bell,
+        description: 'Alerts and activity messages',
+        permission: 'notification:read',
+      },
+    ],
+  },
+  {
+    label: 'Platform',
+    items: [
+      {
+        label: 'Product Analytics',
+        to: '/platform/analytics',
+        icon: PieChart,
+        description: 'Organizations, users and plan distribution',
+        platformAdmin: true,
+      },
+    ],
+  },
+  {
+    label: 'Help',
+    items: [
+      {
+        label: 'Documentation',
+        to: '/docs',
+        icon: BookOpen,
+        description: 'Guides, FAQs and troubleshooting',
+      },
     ],
   },
   {
@@ -298,17 +333,31 @@ export function findNavItem(pathname: string): NavItem | undefined {
       description: 'Onboard a new property',
     };
   }
+  if (pathname.startsWith('/websites/') && pathname.endsWith('/security')) {
+    const base = allNavItems.find((item) => item.to === '/websites');
+    return base ? { ...base, label: 'Website Security', to: pathname } : undefined;
+  }
   if (pathname.startsWith('/waf/')) {
     const base = allNavItems.find((item) => item.to === '/waf');
     return base ? { ...base, label: 'WAF Rule Editor', to: pathname } : undefined;
   }
-  return allNavItems.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
+  if (pathname.startsWith('/investigation/')) {
+    const base = allNavItems.find((item) => item.to === '/investigation');
+    return base ? { ...base, label: 'Investigation Detail', to: pathname } : undefined;
+  }
+  if (pathname.startsWith('/incidents/') && pathname !== '/incidents') {
+    // Prefer an exact configured item (reports, sla) before falling back to
+    // the incident detail label so nested routes show the right breadcrumb.
+    const exact = allNavItems
+      .filter((item) => item.to !== '/incidents')
+      .find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
+    if (exact) return exact;
+    const base = allNavItems.find((item) => item.to === '/incidents');
+    return base ? { ...base, label: 'Incident Detail', to: pathname } : undefined;
+  }
+  // Longest matching prefix wins so nested pages resolve to their own label
+  // instead of the first parent that happens to match.
+  return allNavItems
+    .filter((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))
+    .sort((a, b) => b.to.length - a.to.length)[0];
 }
-
-export const settingsLinks = [
-  { label: 'Organization Settings', to: '/settings/organization' },
-  { label: 'Team Management', to: '/team' },
-  { label: 'Roles and Permissions', to: '/roles' },
-  { label: 'Billing and Plans', to: '/billing' },
-  { label: 'User Profile', to: '/profile' },
-];

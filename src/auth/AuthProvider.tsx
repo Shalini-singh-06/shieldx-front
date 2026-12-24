@@ -22,6 +22,9 @@ export interface Session {
   organizationId?: string;
   organizationSlug?: string;
   organizationName?: string;
+  onboardingCompleted?: boolean;
+  /** Platform-level role (e.g. SUPER_ADMIN) when the account has one. */
+  platformRole?: string | null;
 }
 
 interface AuthContextValue {
@@ -31,6 +34,8 @@ interface AuthContextValue {
   signIn: (email: string, password?: string) => Promise<SignInResult>;
   verifyMfa: (code: string) => Promise<Session>;
   signOut: () => Promise<void>;
+  /** Re-reads /auth/me so organization and onboarding state stay current. */
+  refreshSession: () => Promise<Session | null>;
 }
 
 export type SignInResult =
@@ -56,6 +61,8 @@ function readSession(): Session | null {
       organizationId: parsed.organizationId,
       organizationSlug: parsed.organizationSlug,
       organizationName: parsed.organizationName,
+      onboardingCompleted: parsed.onboardingCompleted,
+      platformRole: parsed.platformRole ?? null,
     };
   } catch {
     return null;
@@ -119,6 +126,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           organizationId: result.activeOrganization?.id,
           organizationSlug: result.activeOrganization?.slug,
           organizationName: result.activeOrganization?.name,
+          onboardingCompleted: result.activeOrganization?.onboardingCompleted,
+          platformRole: result.user?.platformRole ?? null,
         };
         setSession(next);
         writeSession(next);
@@ -153,6 +162,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       organizationId: result.activeOrganization?.id,
       organizationSlug: result.activeOrganization?.slug,
       organizationName: result.activeOrganization?.name,
+      onboardingCompleted: result.activeOrganization?.onboardingCompleted,
+      platformRole: result.user?.platformRole ?? null,
     }),
     [],
   );
@@ -204,6 +215,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applySession, buildSession],
   );
 
+  const refreshSession = useCallback(async (): Promise<Session | null> => {
+    const result = await authApi.me();
+    const current = readSession();
+    if (!current) return null;
+    const next: Session = {
+      name: result.user.displayName || nameFromEmail(result.user.email),
+      email: result.user.email,
+      role: result.activeOrganization?.role ?? 'Member',
+      signedInAt: current.signedInAt,
+      mode: 'live',
+      organizationId: result.activeOrganization?.id,
+      organizationSlug: result.activeOrganization?.slug,
+      organizationName: result.activeOrganization?.name,
+      onboardingCompleted: result.activeOrganization?.onboardingCompleted,
+      platformRole: result.user.platformRole ?? null,
+    };
+    return applySession(next);
+  }, [applySession]);
+
   const signOut = useCallback(async () => {
     const wasLive = session?.mode === 'live';
     setSession(null);
@@ -221,8 +251,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       verifyMfa,
       signOut,
+      refreshSession,
     }),
-    [session, signIn, verifyMfa, signOut],
+    [session, signIn, verifyMfa, signOut, refreshSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

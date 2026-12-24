@@ -15,8 +15,9 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/overview';
+  const prefillEmail = (location.state as { email?: string } | null)?.email ?? '';
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(prefillEmail);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -27,13 +28,19 @@ export function LoginPage() {
   const [step, setStep] = useState<'password' | 'mfa'>('password');
   const [code, setCode] = useState('');
 
-  const complete = (session: { name: string }, mfaSetupRequired = false) => {
+  const complete = (
+    session: { name: string; organizationId?: string; onboardingCompleted?: boolean },
+    mfaSetupRequired = false,
+  ) => {
+    const needsOnboarding = !session.organizationId || session.onboardingCompleted === false;
     toast.success(`Welcome back, ${session.name.split(' ')[0]}`, {
-      description: mfaSetupRequired
-        ? 'Signed in. Enrol an authenticator app from your profile to secure this account.'
-        : 'Signed in to the local control plane. Data is tenant-scoped server data.',
+      description: needsOnboarding
+        ? 'Signed in. Continue setting up your ShieldX workspace.'
+        : mfaSetupRequired
+          ? 'Signed in. Enrol an authenticator app from your profile to secure this account.'
+          : 'Signed in to the local control plane. Data is tenant-scoped server data.',
     });
-    const target = from.startsWith('/login') ? '/overview' : from;
+    const target = needsOnboarding ? '/onboarding' : from.startsWith('/login') ? '/overview' : from;
     navigate(target, { replace: true });
   };
 
@@ -248,6 +255,15 @@ export function LoginPage() {
             </Button>
           </form>
         )}
+
+        {step === 'password' ? (
+          <p className="text-center text-xs text-muted-foreground">
+            New to ShieldX?{' '}
+            <Link to="/register" className="font-medium text-primary hover:underline">
+              Create an account
+            </Link>
+          </p>
+        ) : null}
 
         <p className="text-center text-[11px] leading-5 text-muted-foreground">
           ShieldX local control plane · live tenant data only.

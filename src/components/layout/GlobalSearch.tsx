@@ -36,14 +36,17 @@ export function GlobalSearch() {
 
   const pageResults = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return allNavItems.slice(0, 4);
-    return allNavItems
+    const items = allNavItems.filter(
+      (item) => !item.platformAdmin || session?.platformRole === 'SUPER_ADMIN',
+    );
+    if (!term) return items.slice(0, 4);
+    return items
       .filter(
         (item) =>
           item.label.toLowerCase().includes(term) || item.description.toLowerCase().includes(term),
       )
       .slice(0, 5);
-  }, [query]);
+  }, [query, session?.platformRole]);
 
   const websiteResults = useMemo(() => {
     const term = query.trim().toLowerCase();

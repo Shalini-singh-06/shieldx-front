@@ -95,10 +95,15 @@ export function OrgSwitcher() {
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { can, loading } = usePermissions();
+  const { session } = useAuth();
+  const isPlatformAdmin = session?.platformRole === 'SUPER_ADMIN';
   const groups = navGroups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => !item.permission || loading || can(item.permission)),
+      items: group.items.filter((item) => {
+        if (item.platformAdmin && !isPlatformAdmin) return false;
+        return !item.permission || loading || can(item.permission);
+      }),
     }))
     .filter((group) => group.items.length > 0);
 

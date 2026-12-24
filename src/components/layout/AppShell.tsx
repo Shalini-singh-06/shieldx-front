@@ -33,11 +33,23 @@ export function AppShell() {
 }
 
 export function ProtectedRoute() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, session } = useAuth();
   const location = useLocation();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  }
+
+  // Customers without an organisation, or with an unfinished first-run
+  // journey, are routed through onboarding before reaching the workspace.
+  const inOnboarding = location.pathname.startsWith('/onboarding');
+  if (!inOnboarding) {
+    if (!session?.organizationId) {
+      return <Navigate to="/onboarding" replace />;
+    }
+    if (session.onboardingCompleted === false) {
+      return <Navigate to="/onboarding" replace />;
+    }
   }
 
   return <Outlet />;

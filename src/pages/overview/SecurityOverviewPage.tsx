@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/common/PageHeader';
+import { OnboardingStatusBanner } from '@/components/onboarding/OnboardingStatusBanner';
 import { StatCard } from '@/components/common/StatCard';
 import { DateRangeSelect } from '@/components/common/DateRangeSelect';
 import { DataState } from '@/components/common/DataState';
@@ -185,6 +186,8 @@ export function SecurityOverviewPage() {
           </>
         }
       />
+
+      <OnboardingStatusBanner />
 
       <DataState
         loading={loading}
