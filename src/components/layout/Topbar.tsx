@@ -32,7 +32,7 @@ import {
   fetchUnreadNotificationCount,
   markNotificationRead,
 } from '@/services/api/notifications';
-import { BrandMark, OrgSwitcher, SidebarFooter, SidebarNav } from './Sidebar';
+import { BrandMark, OrgSwitcher, SidebarFooter, SidebarNav, WebsiteSelector } from './Sidebar';
 import { GlobalSearch } from './GlobalSearch';
 
 function NotificationsMenu() {
@@ -151,7 +151,9 @@ function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg p-1 pr-2 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <Avatar className="h-7 w-7">
-          <AvatarFallback className="text-[10px]">{initials(session?.name ?? 'User')}</AvatarFallback>
+          <AvatarFallback className="text-[10px]">
+            {initials(session?.name ?? 'User')}
+          </AvatarFallback>
         </Avatar>
         <span className="hidden text-left lg:block">
           <span className="block max-w-[140px] truncate text-xs font-medium text-slate-200">
@@ -220,8 +222,9 @@ export function Topbar() {
             <BrandMark />
             <SheetTitle className="sr-only">Main navigation</SheetTitle>
           </div>
-          <div className="px-3 pt-3">
+          <div className="space-y-2 px-3 pt-3">
             <OrgSwitcher />
+            <WebsiteSelector onNavigate={() => setMobileOpen(false)} />
           </div>
           <SidebarNav onNavigate={() => setMobileOpen(false)} />
           <SidebarFooter />
