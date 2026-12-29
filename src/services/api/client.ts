@@ -118,7 +118,7 @@ export async function apiRequest<T>(
 export async function apiDownload(
   path: string,
   options: { signal?: AbortSignal } = {},
-): Promise<{ blob: Blob; filename: string | null }> {
+): Promise<{ blob: Blob; filename: string | null; headers: Record<string, string> }> {
   let response: Response;
   try {
     response = await fetch(`${BASE_URL}${path}`, {
@@ -156,6 +156,10 @@ export async function apiDownload(
 
   const disposition = response.headers.get('content-disposition') ?? '';
   const match = /filename="?([^";]+)"?/i.exec(disposition);
-  return { blob: await response.blob(), filename: match?.[1] ?? null };
+  return {
+    blob: await response.blob(),
+    filename: match?.[1] ?? null,
+    headers: Object.fromEntries(response.headers.entries()),
+  };
 }
 

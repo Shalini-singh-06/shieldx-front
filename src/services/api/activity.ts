@@ -1,4 +1,4 @@
-import { apiRequest } from './client';
+import { apiDownload, apiRequest } from './client';
 
 /**
  * The action a connected activity source explicitly reported for a request.
@@ -118,14 +118,98 @@ export interface ActivityLogFilters {
   offset?: number;
 }
 
-export function fetchActivityLogs(
-  organizationId: string,
-  filters: ActivityLogFilters = {},
-  signal?: AbortSignal,
-): Promise<ActivityLogPage> {
+export interface ActivityActionCounts {
+  ALLOWED: number;
+  BLOCKED: number;
+  REPORTED: number;
+  CHALLENGED: number;
+  LOGGED: number;
+  UNKNOWN: number;
+}
+
+export interface ActivityWebsiteSummary {
+  websiteId: string | null;
+  name: string | null;
+  domain: string | null;
+  total: number;
+  allowed: number;
+  blocked: number;
+  challenged: number;
+  logged: number;
+  reported: number;
+  unknown: number;
+  highSeverity: number;
+}
+
+export type GatewayHealthStatus = 'HEALTHY' | 'DELAYED' | 'OFFLINE' | 'UNKNOWN';
+
+export interface ActivityGatewayTelemetryItem {
+  gatewayId: string;
+  status: GatewayHealthStatus;
+  statusReason: string;
+  lastSignalAt: string | null;
+  lastEventAt: string | null;
+  totalEventsReceived: number;
+  websites: Array<{ id: string; name: string; domain: string; lastEventAt: string | null }>;
+  freshness: {
+    lastEventAt: string | null;
+    secondsSinceLastEvent: number | null;
+    lastSuccessfulBatchAt: string | null;
+    lastBatchId: string | null;
+    lastBatchAccepted: number;
+    telemetryAvailable: boolean;
+    delayed: boolean;
+    warning: string | null;
+  };
+}
+
+export interface ActivitySummary {
+  timezone: string;
+  range: { from: string | null; to: string | null };
+  total: number;
+  actions: ActivityActionCounts;
+  highSeverity: number;
+  criticalSeverity: number;
+  websiteActivity: ActivityWebsiteSummary[];
+  freshness: {
+    oldestRequestAt: string | null;
+    latestRequestAt: string | null;
+    latestIngestedAt: string | null;
+    secondsSinceLatestRequest: number | null;
+  };
+  gatewayTelemetry: {
+    summary: Record<GatewayHealthStatus, number>;
+    thresholds: Record<string, number>;
+    generatedAt: string;
+    items: ActivityGatewayTelemetryItem[];
+  };
+  generatedAt: string;
+}
+
+export interface ActivityRetention {
+  retentionDays: number;
+  minDays: number;
+  maxDays: number;
+  cutoff: string;
+  totalRecords: number;
+  eligibleForPurge: number;
+  preservedIncidentLinked: number;
+  oldestRecordAt: string | null;
+  newestRecordAt: string | null;
+  lastPurgeAt: string | null;
+  lastPurgeDeleted: number | null;
+  sweepEnabled: boolean;
+  sweepIntervalSeconds: number;
+  sweepMinimumDays: number;
+}
+
+/** Builds the shared filter query string so list, summary and export agree. */
+function filterParams(filters: ActivityLogFilters, paging: boolean): URLSearchParams {
   const params = new URLSearchParams();
-  params.set('limit', String(filters.limit ?? 25));
-  params.set('offset', String(filters.offset ?? 0));
+  if (paging) {
+    params.set('limit', String(filters.limit ?? 25));
+    params.set('offset', String(filters.offset ?? 0));
+  }
   if (filters.websiteId) params.set('websiteId', filters.websiteId);
   if (filters.status !== undefined) params.set('status', String(filters.status));
   if (filters.action) params.set('action', filters.action);
@@ -137,8 +221,16 @@ export function fetchActivityLogs(
   if (filters.range) params.set('range', filters.range);
   if (filters.from) params.set('from', filters.from.toISOString());
   if (filters.to) params.set('to', filters.to.toISOString());
+  return params;
+}
+
+export function fetchActivityLogs(
+  organizationId: string,
+  filters: ActivityLogFilters = {},
+  signal?: AbortSignal,
+): Promise<ActivityLogPage> {
   return apiRequest<ActivityLogPage>(
-    `/organizations/${organizationId}/activity-logs?${params.toString()}`,
+    `/organizations/${organizationId}/activity-logs?${filterParams(filters, true).toString()}`,
     { signal },
   );
 }
@@ -150,6 +242,48 @@ export function fetchActivityLog(
 ): Promise<ActivityLogDetail> {
   return apiRequest<ActivityLogDetail>(
     `/organizations/${organizationId}/activity-logs/${activityLogId}`,
+    { signal },
+  );
+}
+
+export function fetchActivitySummary(
+  organizationId: string,
+  filters: ActivityLogFilters = {},
+  signal?: AbortSignal,
+): Promise<ActivitySummary> {
+  return apiRequest<ActivitySummary>(
+    `/organizations/${organizationId}/activity-logs/summary?${filterParams(filters, false).toString()}`,
+    { signal },
+  );
+}
+
+export function fetchActivityRetention(
+  organizationId: string,
+  signal?: AbortSignal,
+): Promise<ActivityRetention> {
+  return apiRequest<ActivityRetention>(
+    `/organizations/${organizationId}/activity-logs/retention`,
+    { signal },
+  );
+}
+
+export function updateActivityRetention(
+  organizationId: string,
+  retentionDays: number,
+): Promise<ActivityRetention> {
+  return apiRequest<ActivityRetention>(
+    `/organizations/${organizationId}/activity-logs/retention`,
+    { method: 'PATCH', body: { retentionDays } },
+  );
+}
+
+export function downloadActivityCsv(
+  organizationId: string,
+  filters: ActivityLogFilters = {},
+  signal?: AbortSignal,
+): Promise<{ blob: Blob; filename: string | null; headers: Record<string, string> }> {
+  return apiDownload(
+    `/organizations/${organizationId}/activity-logs/export?${filterParams(filters, false).toString()}`,
     { signal },
   );
 }
