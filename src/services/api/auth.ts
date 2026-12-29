@@ -64,7 +64,9 @@ export interface RegisterInput {
 }
 
 export interface RegisterResponse {
-  user: LiveUser;
+  // Registration is anti-enumeration: the API returns only the submitted email,
+  // whether or not that address was already registered.
+  user: { email: string };
   verificationRequired: true;
   devToken?: string;
 }
