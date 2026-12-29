@@ -13,6 +13,7 @@ import {
   Fingerprint,
   Gauge,
   Globe2,
+  History,
   KeyRound,
   Layers,
   LayoutDashboard,
@@ -140,6 +141,13 @@ export const navGroups: NavGroup[] = [
         to: '/events',
         icon: ScrollText,
         description: 'Searchable request-level event log',
+      },
+      {
+        label: 'Activity Logs',
+        to: '/activity-logs',
+        icon: History,
+        description: 'Website request and response history',
+        permission: 'security_event:read',
       },
       {
         label: 'Security Incidents',

@@ -43,11 +43,9 @@ import { EnvironmentBadge, ProtectionBadge } from '@/components/common/Badges';
 import { useAuth } from '@/auth/AuthProvider';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useApiResource } from '@/hooks/useApiResource';
-import {
-  fetchWebsiteSecurityEvents,
-  fetchWebsiteSecurityStatus,
-} from '@/services/api/security';
+import { fetchWebsiteSecurityEvents, fetchWebsiteSecurityStatus } from '@/services/api/security';
 import { analyticsRangeDays } from '@/services/api/analytics';
+import { fetchActivityLogs, type ActivityAction } from '@/services/api/activity';
 import type { RangeKey } from '@/services/domain-types';
 import { formatCompact, formatDateTime, formatNumber } from '@/lib/utils';
 
@@ -92,6 +90,22 @@ function humanize(value: string): string {
     .join(' ');
 }
 
+const ACTIVITY_ACTION_LABEL: Record<ActivityAction, string> = {
+  ALLOWED: 'Allowed',
+  BLOCKED: 'Blocked',
+  REPORTED: 'Reported',
+  UNKNOWN: 'Unknown',
+};
+
+function activityActionVariant(
+  action: ActivityAction,
+): 'default' | 'destructive' | 'info' | 'muted' {
+  if (action === 'BLOCKED') return 'destructive';
+  if (action === 'REPORTED') return 'info';
+  if (action === 'ALLOWED') return 'default';
+  return 'muted';
+}
+
 export function WebsiteSecurityPage() {
   const { websiteId } = useParams<{ websiteId: string }>();
   const { session } = useAuth();
@@ -133,6 +147,18 @@ export function WebsiteSecurityPage() {
   const data = status.data;
   const eventPage = events.data;
   const eventItems = eventPage?.items ?? [];
+
+  const activityHistory = useApiResource(
+    organizationId && websiteId ? `${organizationId}:website-activity:${websiteId}` : null,
+    (signal) =>
+      fetchActivityLogs(
+        organizationId as string,
+        { websiteId: websiteId as string, limit: 5, offset: 0 },
+        signal,
+      ),
+  );
+  const activityItems = activityHistory.data?.items ?? [];
+  const activityTimezone = activityHistory.data?.timezone ?? 'UTC';
 
   const maxCategory = useMemo(
     () => Math.max(1, ...(data?.attackCategories ?? []).map((entry) => entry.count)),
@@ -272,7 +298,9 @@ export function WebsiteSecurityPage() {
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
                       Onboarding state
                     </p>
-                    <p className="text-sm text-slate-200">{humanize(data.website.onboardingState)}</p>
+                    <p className="text-sm text-slate-200">
+                      {humanize(data.website.onboardingState)}
+                    </p>
                   </div>
                   <div className="space-y-1">
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
@@ -645,6 +673,69 @@ export function WebsiteSecurityPage() {
                           />
                         ) : null}
                       </>
+                    )}
+                  </DataState>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <CardTitle>Activity history</CardTitle>
+                    <CardDescription>
+                      Requests and responses reported for this website by a connected source · times
+                      in {activityTimezone}.
+                    </CardDescription>
+                  </div>
+                  <Button asChild size="sm" variant="outline">
+                    <Link to={`/activity-logs?websiteId=${websiteId}`}>View all activity</Link>
+                  </Button>
+                </CardHeader>
+                <CardContent className="px-0 pb-0">
+                  <DataState
+                    loading={activityHistory.loading && !activityHistory.data}
+                    error={activityHistory.error}
+                    onRetry={activityHistory.refresh}
+                  >
+                    {activityItems.length === 0 ? (
+                      <div className="p-4">
+                        <EmptyState
+                          icon={Activity}
+                          title="No activity recorded yet"
+                          description="No request/response activity has been stored for this website yet."
+                        />
+                      </div>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="pl-5">Timestamp</TableHead>
+                            <TableHead>Response status</TableHead>
+                            <TableHead>Response time</TableHead>
+                            <TableHead>Reported action</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {activityItems.map((row) => (
+                            <TableRow key={row.id}>
+                              <TableCell className="whitespace-nowrap pl-5 font-mono text-[11px] text-muted-foreground">
+                                {formatDateTime(row.requestAt)}
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant="muted">{row.statusCode ?? 'Not available'}</Badge>
+                              </TableCell>
+                              <TableCell className="whitespace-nowrap font-mono text-[11px] text-slate-300">
+                                {row.durationMs === null ? 'Not available' : `${row.durationMs} ms`}
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant={activityActionVariant(row.action)}>
+                                  {ACTIVITY_ACTION_LABEL[row.action]}
+                                </Badge>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
                     )}
                   </DataState>
                 </CardContent>

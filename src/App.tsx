@@ -27,6 +27,7 @@ import { ThreatIntelligencePage } from '@/pages/threat/ThreatIntelligencePage';
 import { InvestigationPage } from '@/pages/investigation/InvestigationPage';
 import { ApiSecurityPage } from '@/pages/api-security/ApiSecurityPage';
 import { SecurityEventsPage } from '@/pages/events/SecurityEventsPage';
+import { ActivityLogsPage } from '@/pages/activity/ActivityLogsPage';
 import { SecurityIncidentsPage } from '@/pages/incidents/SecurityIncidentsPage';
 import { IncidentDetailPage } from '@/pages/incidents/IncidentDetailPage';
 import { IncidentReportsPage } from '@/pages/incidents/IncidentReportsPage';
@@ -95,6 +96,14 @@ export default function App() {
             <Route path="/investigation/:eventId" element={<InvestigationPage />} />
             <Route path="/api-security" element={<ApiSecurityPage />} />
             <Route path="/events" element={<SecurityEventsPage />} />
+            <Route
+              path="/activity-logs"
+              element={
+                <RequirePermission permission="security_event:read" title="Activity Logs">
+                  <ActivityLogsPage />
+                </RequirePermission>
+              }
+            />
             <Route path="/incidents" element={<SecurityIncidentsPage />} />
             <Route path="/incidents/reports" element={<IncidentReportsPage />} />
             <Route path="/incidents/sla" element={<IncidentSlaSettingsPage />} />
