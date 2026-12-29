@@ -58,14 +58,45 @@ import {
   type ApiWebsite,
   type ApiWebsiteStatus,
 } from '@/services/api/websites';
+import { fetchSecurityOverview, type ApiProtectionState } from '@/services/api/security';
 import { formatDateTime } from '@/lib/utils';
 
 type StatusFilter = 'all' | 'protected' | 'monitoring' | 'paused';
 
-function displayStatus(status: ApiWebsiteStatus): 'protected' | 'monitoring' | 'paused' {
-  if (status === 'PROTECTED') return 'protected';
+function displayStatus(
+  status: ApiWebsiteStatus,
+  protection?: ApiProtectionState,
+): 'protected' | 'monitoring' | 'paused' {
   if (status === 'PAUSED') return 'paused';
+  if (protection) return protection.key === 'protected' ? 'protected' : 'monitoring';
+  if (status === 'PROTECTED') return 'protected';
   return 'monitoring';
+}
+
+const protectionBadgeVariant: Record<
+  ApiProtectionState['tone'],
+  'default' | 'warning' | 'info' | 'destructive' | 'muted'
+> = {
+  emerald: 'default',
+  amber: 'warning',
+  sky: 'info',
+  rose: 'destructive',
+  slate: 'muted',
+};
+
+function ProtectionBadge({
+  protection,
+  fallbackStatus,
+}: {
+  protection?: ApiProtectionState;
+  fallbackStatus: ApiWebsiteStatus;
+}) {
+  if (!protection) return <WebsiteStatusBadge status={displayStatus(fallbackStatus)} />;
+  return (
+    <Badge variant={protectionBadgeVariant[protection.tone] ?? 'muted'}>
+      {protection.label}
+    </Badge>
+  );
 }
 
 function originLabel(origins: ApiOrigin[], websiteId: string): string {
@@ -81,6 +112,9 @@ export function WebsitesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [websites, setWebsites] = useState<ApiWebsite[]>([]);
   const [origins, setOrigins] = useState<ApiOrigin[]>([]);
+  const [protectionByWebsite, setProtectionByWebsite] = useState<
+    Record<string, ApiProtectionState>
+  >({});
   const [loading, setLoading] = useState(Boolean(organizationId));
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
@@ -95,6 +129,7 @@ export function WebsitesPage() {
     if (!organizationId) {
       setWebsites([]);
       setOrigins([]);
+      setProtectionByWebsite({});
       setLoading(false);
       return;
     }
@@ -103,12 +138,23 @@ export function WebsitesPage() {
       setLoading(true);
       setError(null);
       try {
-        const [sitePage, originPage] = await Promise.all([
+        const [sitePage, originPage, overview] = await Promise.all([
           fetchWebsites(organizationId, { limit: 200 }, controller.signal),
           fetchOrigins(organizationId, { limit: 200 }, controller.signal),
+          // Derived protection state (including gateway telemetry) so the list
+          // never shows "Protected" for a website the detail page reports as
+          // pending or offline. Falls back to the stored status if unavailable.
+          fetchSecurityOverview(organizationId, { days: 7 }, controller.signal).catch(
+            () => null,
+          ),
         ]);
         setWebsites(sitePage.items);
         setOrigins(originPage.items);
+        setProtectionByWebsite(
+          Object.fromEntries(
+            (overview?.websites ?? []).map((website) => [website.id, website.protection]),
+          ),
+        );
       } catch (failure) {
         if (failure instanceof DOMException && failure.name === 'AbortError') return;
         setError(
@@ -145,11 +191,13 @@ export function WebsitesPage() {
         site.domain.toLowerCase().includes(term) ||
         site.name.toLowerCase().includes(term) ||
         site.region.toLowerCase().includes(term);
-      const matchesStatus = status === 'all' || displayStatus(site.status) === status;
+      const matchesStatus =
+        status === 'all' ||
+        displayStatus(site.status, protectionByWebsite[site.id]) === status;
       const matchesRegion = region === 'all' || site.region === region;
       return matchesSearch && matchesStatus && matchesRegion;
     });
-  }, [websites, search, status, region]);
+  }, [websites, protectionByWebsite, search, status, region]);
 
   const table = useClientTable(filtered, 8);
 
@@ -363,7 +411,10 @@ export function WebsitesPage() {
                         </button>
                       </TableCell>
                       <TableCell>
-                        <WebsiteStatusBadge status={displayStatus(site.status)} />
+                        <ProtectionBadge
+                          protection={protectionByWebsite[site.id]}
+                          fallbackStatus={site.status}
+                        />
                       </TableCell>
                       <TableCell>
                         <EnvironmentBadge environment={site.environment} />
@@ -465,7 +516,10 @@ export function WebsitesPage() {
               <DialogHeader>
                 <div className="flex flex-wrap items-center gap-2">
                   <DialogTitle>{detail.domain}</DialogTitle>
-                  <WebsiteStatusBadge status={displayStatus(detail.status)} />
+                  <ProtectionBadge
+                    protection={protectionByWebsite[detail.id]}
+                    fallbackStatus={detail.status}
+                  />
                 </div>
                 <DialogDescription>
                   {detail.name} · {detail.region}

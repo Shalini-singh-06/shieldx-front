@@ -348,8 +348,9 @@ export function WebsiteSecurityPage() {
                   {!data.protection.gatewayVerified ? (
                     <p className="col-span-full flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2 text-[11px] leading-5 text-amber-200/90">
                       <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                      Gateway verification is incomplete. This website is reported as{' '}
-                      {data.protection.label} instead of Protected until live traffic is confirmed.
+                      {data.telemetry.status === 'OFFLINE'
+                        ? `The gateway is not reporting, so this website is reported as ${data.protection.label} instead of Protected until a verified signal resumes.`
+                        : `Gateway verification is incomplete. This website is reported as ${data.protection.label} instead of Protected until live traffic is confirmed.`}
                     </p>
                   ) : (
                     <p className="col-span-full flex items-start gap-2 rounded-lg border border-emerald-400/20 bg-emerald-400/[0.06] px-3 py-2 text-[11px] leading-5 text-emerald-200/90">

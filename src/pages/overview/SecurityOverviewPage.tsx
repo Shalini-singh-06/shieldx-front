@@ -121,7 +121,12 @@ export function SecurityOverviewPage() {
   const activeIncidents: ApiIncident[] = useMemo(
     () =>
       (incidents.data?.items ?? []).filter(
-        (incident) => incident.status === 'OPEN' || incident.status === 'INVESTIGATING',
+        (incident) =>
+          incident.status === 'OPEN' ||
+          incident.status === 'ACKNOWLEDGED' ||
+          incident.status === 'INVESTIGATING' ||
+          incident.status === 'CONTAINED' ||
+          incident.status === 'REOPENED',
       ),
     [incidents.data],
   );
@@ -343,7 +348,7 @@ export function SecurityOverviewPage() {
             <CardHeader className="flex-row items-center justify-between">
               <div>
                 <CardTitle>Security incidents</CardTitle>
-                <CardDescription>Open and investigating incidents</CardDescription>
+                <CardDescription>Unresolved incidents</CardDescription>
               </div>
               <Badge variant={activeIncidents.length > 0 ? 'destructive' : 'muted'}>
                 {activeIncidents.length} active
@@ -355,7 +360,7 @@ export function SecurityOverviewPage() {
                   compact
                   icon={CircleAlert}
                   title="No active incidents"
-                  description="No open or investigating incidents are stored for this organization."
+                  description="No unresolved incidents are stored for this organization."
                 />
               ) : (
                 <ul className="space-y-3">
