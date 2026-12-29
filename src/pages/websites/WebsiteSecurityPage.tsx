@@ -93,15 +93,18 @@ function humanize(value: string): string {
 const ACTIVITY_ACTION_LABEL: Record<ActivityAction, string> = {
   ALLOWED: 'Allowed',
   BLOCKED: 'Blocked',
+  CHALLENGED: 'Challenged',
+  LOGGED: 'Logged',
   REPORTED: 'Reported',
   UNKNOWN: 'Unknown',
 };
 
 function activityActionVariant(
   action: ActivityAction,
-): 'default' | 'destructive' | 'info' | 'muted' {
+): 'default' | 'destructive' | 'warning' | 'info' | 'muted' {
   if (action === 'BLOCKED') return 'destructive';
-  if (action === 'REPORTED') return 'info';
+  if (action === 'CHALLENGED') return 'warning';
+  if (action === 'REPORTED' || action === 'LOGGED') return 'info';
   if (action === 'ALLOWED') return 'default';
   return 'muted';
 }

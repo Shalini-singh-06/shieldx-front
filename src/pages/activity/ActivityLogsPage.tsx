@@ -40,6 +40,7 @@ import {
   fetchActivityLogs,
   type ActivityAction,
   type ActivityLogRow,
+  type ActivitySeverity,
 } from '@/services/api/activity';
 import type { RangeKey } from '@/services/domain-types';
 
@@ -51,8 +52,19 @@ const actionFilters: Array<{ value: 'all' | ActivityAction; label: string }> = [
   { value: 'all', label: 'All actions' },
   { value: 'ALLOWED', label: 'Allowed' },
   { value: 'BLOCKED', label: 'Blocked' },
+  { value: 'CHALLENGED', label: 'Challenged' },
+  { value: 'LOGGED', label: 'Logged' },
   { value: 'REPORTED', label: 'Reported' },
   { value: 'UNKNOWN', label: 'Unknown' },
+];
+
+const severityFilters: Array<{ value: 'all' | ActivitySeverity; label: string }> = [
+  { value: 'all', label: 'All severities' },
+  { value: 'CRITICAL', label: 'Critical' },
+  { value: 'HIGH', label: 'High' },
+  { value: 'MEDIUM', label: 'Medium' },
+  { value: 'LOW', label: 'Low' },
+  { value: 'INFO', label: 'Info' },
 ];
 
 const statusFilters = [200, 201, 204, 301, 302, 400, 401, 403, 404, 429, 500, 502, 503];
@@ -60,6 +72,8 @@ const statusFilters = [200, 201, 204, 301, 302, 400, 401, 403, 404, 429, 500, 50
 const actionLabel: Record<ActivityAction, string> = {
   ALLOWED: 'Allowed',
   BLOCKED: 'Blocked',
+  CHALLENGED: 'Challenged',
+  LOGGED: 'Logged',
   REPORTED: 'Reported',
   UNKNOWN: 'Unknown',
 };
@@ -70,8 +84,29 @@ const actionVariant: Record<
 > = {
   ALLOWED: 'default',
   BLOCKED: 'destructive',
+  CHALLENGED: 'warning',
+  LOGGED: 'info',
   REPORTED: 'info',
   UNKNOWN: 'muted',
+};
+
+const severityLabel: Record<ActivitySeverity, string> = {
+  CRITICAL: 'Critical',
+  HIGH: 'High',
+  MEDIUM: 'Medium',
+  LOW: 'Low',
+  INFO: 'Info',
+};
+
+const severityVariant: Record<
+  ActivitySeverity,
+  'secondary' | 'destructive' | 'warning' | 'info' | 'muted'
+> = {
+  CRITICAL: 'destructive',
+  HIGH: 'warning',
+  MEDIUM: 'info',
+  LOW: 'secondary',
+  INFO: 'muted',
 };
 
 function statusVariant(
@@ -125,6 +160,15 @@ function formatFullTimestamp(value: string | null | undefined, timezone: string)
   });
 }
 
+function requestTarget(row: ActivityLogRow): string {
+  const method = row.method ? row.method.toUpperCase() : '';
+  const path = row.path ?? '';
+  if (method && path) return `${method} ${path}`;
+  if (path) return path;
+  if (method) return method;
+  return 'Not available';
+}
+
 export function ActivityLogsPage() {
   const { session } = useAuth();
   const organizationId = session?.organizationId;
@@ -134,6 +178,7 @@ export function ActivityLogsPage() {
   const [range, setRange] = useState<RangeKey>('7d');
   const [status, setStatus] = useState('all');
   const [action, setAction] = useState<'all' | ActivityAction>('all');
+  const [severity, setSeverity] = useState<'all' | ActivitySeverity>('all');
   const [dataSource, setDataSource] = useState('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -160,6 +205,7 @@ export function ActivityLogsPage() {
         to.toISOString(),
         status,
         action,
+        severity,
         dataSource,
         search.trim(),
         offset,
@@ -173,6 +219,7 @@ export function ActivityLogsPage() {
         websiteId: websiteId === 'all' ? undefined : websiteId,
         status: status === 'all' ? undefined : Number(status),
         action: action === 'all' ? undefined : action,
+        severity: severity === 'all' ? undefined : severity,
         dataSource: dataSource === 'all' ? undefined : dataSource,
         search: search.trim() || undefined,
         from,
@@ -196,6 +243,7 @@ export function ActivityLogsPage() {
     websiteId !== 'all' ||
     status !== 'all' ||
     action !== 'all' ||
+    severity !== 'all' ||
     dataSource !== 'all' ||
     search.trim() !== '' ||
     range !== '7d';
@@ -205,6 +253,7 @@ export function ActivityLogsPage() {
     setRange('7d');
     setStatus('all');
     setAction('all');
+    setSeverity('all');
     setDataSource('all');
     setSearch('');
     setPage(1);
@@ -226,6 +275,10 @@ export function ActivityLogsPage() {
     setAction(value as 'all' | ActivityAction);
     setPage(1);
   };
+  const changeSeverity = (value: string) => {
+    setSeverity(value as 'all' | ActivitySeverity);
+    setPage(1);
+  };
   const changeDataSource = (value: string) => {
     setDataSource(value);
     setPage(1);
@@ -239,7 +292,7 @@ export function ActivityLogsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Activity Logs"
-        description="Request and response history reported by a connected activity source for the websites in this organization. Actions are shown exactly as the source reported them."
+        description="Request and response history reported by a connected activity source for the websites in this organization. Every field is shown exactly as the source reported it."
         meta={
           <Badge variant="outline">
             <Globe2 className="h-3 w-3" />
@@ -259,7 +312,7 @@ export function ActivityLogsPage() {
             <SearchInput
               value={search}
               onChange={changeSearch}
-              placeholder="Search request ID, path, service or source…"
+              placeholder="Search request ID, path, source IP, rule, service or source…"
               className="w-full xl:w-80"
             />
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -304,6 +357,19 @@ export function ActivityLogsPage() {
                 </SelectContent>
               </Select>
 
+              <Select value={severity} onValueChange={changeSeverity}>
+                <SelectTrigger className="w-full sm:w-36" aria-label="Filter by severity">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {severityFilters.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
               <Select value={dataSource} onValueChange={changeDataSource}>
                 <SelectTrigger className="w-full sm:w-40" aria-label="Filter by data source">
                   <SelectValue />
@@ -332,7 +398,7 @@ export function ActivityLogsPage() {
                 description={
                   total === 0 && !filtersActive
                     ? 'No request/response activity has been stored for this organization in the selected range.'
-                    : 'Widen the date range or clear the website, status, action, source and search filters.'
+                    : 'Widen the date range or clear the website, status, action, severity, source and search filters.'
                 }
                 action={
                   filtersActive ? (
@@ -345,14 +411,21 @@ export function ActivityLogsPage() {
             </div>
           ) : (
             <>
-              <Table>
+              <Table className="min-w-[1360px]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Timestamp</TableHead>
+                    <TableHead>Request time</TableHead>
                     <TableHead>Website</TableHead>
-                    <TableHead>Response status</TableHead>
+                    <TableHead>Request</TableHead>
+                    <TableHead>Source IP</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Action</TableHead>
+                    <TableHead>Action reason</TableHead>
                     <TableHead>Response time</TableHead>
-                    <TableHead>Reported action</TableHead>
+                    <TableHead>Responded</TableHead>
+                    <TableHead>Responding service</TableHead>
+                    <TableHead>Severity</TableHead>
+                    <TableHead>Source</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -365,21 +438,60 @@ export function ActivityLogsPage() {
                       <TableCell className="whitespace-nowrap font-mono text-[11px] text-muted-foreground">
                         {formatTimestamp(row.requestAt, timezone) ?? 'Not available'}
                       </TableCell>
-                      <TableCell className="max-w-[220px]">
-                        <span className="truncate text-xs text-slate-300">
+                      <TableCell className="max-w-[200px]">
+                        <span className="block truncate text-xs text-slate-300">
                           {row.website?.name ?? 'Not available'}
                         </span>
+                        <span className="block truncate font-mono text-[10px] text-muted-foreground">
+                          {row.website?.domain ?? ''}
+                        </span>
+                      </TableCell>
+                      <TableCell className="max-w-[240px]">
+                        <span className="block truncate font-mono text-[11px] text-slate-200">
+                          {requestTarget(row)}
+                        </span>
+                        <span className="block truncate font-mono text-[10px] text-muted-foreground">
+                          {row.requestId || 'Request ID not available'}
+                        </span>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap font-mono text-[11px] text-slate-300">
+                        {row.sourceIp || 'Not available'}
                       </TableCell>
                       <TableCell>
                         <Badge variant={statusVariant(row.statusCode)}>
-                          {row.statusCode ?? 'Not available'}
+                          {row.statusCode ?? '—'}
                         </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={actionVariant[row.action]}>{actionLabel[row.action]}</Badge>
+                      </TableCell>
+                      <TableCell className="max-w-[260px]">
+                        <span className="block truncate text-[11px] text-slate-300">
+                          {row.actionReason || 'Not available'}
+                        </span>
                       </TableCell>
                       <TableCell className="whitespace-nowrap font-mono text-[11px] text-slate-300">
                         {row.durationMs === null ? 'Not available' : `${row.durationMs} ms`}
                       </TableCell>
+                      <TableCell className="whitespace-nowrap font-mono text-[11px] text-muted-foreground">
+                        {formatTimestamp(row.responseAt, timezone) ?? 'Not available'}
+                      </TableCell>
+                      <TableCell className="max-w-[150px]">
+                        <span className="block truncate font-mono text-[11px] text-slate-300">
+                          {row.respondingService || 'Not available'}
+                        </span>
+                      </TableCell>
                       <TableCell>
-                        <Badge variant={actionVariant[row.action]}>{actionLabel[row.action]}</Badge>
+                        {row.severity ? (
+                          <Badge variant={severityVariant[row.severity]}>
+                            {severityLabel[row.severity]}
+                          </Badge>
+                        ) : (
+                          <span className="text-[11px] text-muted-foreground">Not available</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap font-mono text-[11px] text-slate-300">
+                        {row.dataSource || 'Not available'}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -405,7 +517,7 @@ export function ActivityLogsPage() {
       </DataState>
 
       <Dialog open={Boolean(detail)} onOpenChange={(open) => !open && setDetail(null)}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-2xl">
           {detail ? (
             <ActivityDetail detail={detail} timezone={timezone} onClose={() => setDetail(null)} />
           ) : null}
@@ -426,15 +538,27 @@ function ActivityDetail({
 }) {
   const rows: Array<[string, string]> = [
     ['Request ID', detail.requestId || 'Not available'],
-    ['Website', detail.website?.name ?? 'Not available'],
+    [
+      'Website',
+      detail.website
+        ? detail.website.domain
+          ? `${detail.website.name} · ${detail.website.domain}`
+          : detail.website.name
+        : 'Not available',
+    ],
     ['Request timestamp', formatFullTimestamp(detail.requestAt, timezone) ?? 'Not available'],
     ['Response timestamp', formatFullTimestamp(detail.responseAt, timezone) ?? 'Not available'],
     ['Response duration', detail.durationMs === null ? 'Not available' : `${detail.durationMs} ms`],
+    ['HTTP method', detail.method ? detail.method.toUpperCase() : 'Not available'],
+    ['Request path', detail.path || 'Not available'],
+    ['Source IP', detail.sourceIp || 'Not available'],
     [
       'Response status code',
       detail.statusCode === null ? 'Not available' : String(detail.statusCode),
     ],
     ['Responding service', detail.respondingService || 'Not available'],
+    ['Rule ID', detail.ruleId || 'Not available'],
+    ['Severity', detail.severity ? severityLabel[detail.severity] : 'Not available'],
     ['Reported action', actionLabel[detail.action]],
     ['Data source', detail.dataSource || 'Not available'],
   ];
@@ -447,6 +571,11 @@ function ActivityDetail({
             {detail.requestId || 'Activity record'}
           </DialogTitle>
           <Badge variant={actionVariant[detail.action]}>{actionLabel[detail.action]}</Badge>
+          {detail.severity ? (
+            <Badge variant={severityVariant[detail.severity]}>
+              {severityLabel[detail.severity]}
+            </Badge>
+          ) : null}
         </div>
         <DialogDescription>
           {detail.website?.name ?? 'Unknown website'} ·{' '}

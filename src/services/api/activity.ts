@@ -3,9 +3,18 @@ import { apiRequest } from './client';
 /**
  * The action a connected activity source explicitly reported for a request.
  * `UNKNOWN` means no source reported an action — the UI must not infer
- * "blocked" from a status code.
+ * "blocked" from a status code. `REPORTED` is retained for rows written before
+ * challenge and log outcomes were stored separately.
  */
-export type ActivityAction = 'ALLOWED' | 'BLOCKED' | 'REPORTED' | 'UNKNOWN';
+export type ActivityAction =
+  | 'ALLOWED'
+  | 'BLOCKED'
+  | 'REPORTED'
+  | 'CHALLENGED'
+  | 'LOGGED'
+  | 'UNKNOWN';
+
+export type ActivitySeverity = 'INFO' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
 export interface ActivityLogRow {
   id: string;
@@ -19,6 +28,12 @@ export interface ActivityLogRow {
   responseAt: string | null;
   durationMs: number | null;
   statusCode: number | null;
+  /** Source address reported by the producer, as sent. */
+  sourceIp: string | null;
+  /** Severity the source assigned to the matched rule. */
+  severity: ActivitySeverity | null;
+  /** Rule that produced the decision, when the source reported one. */
+  ruleId: string | null;
   action: ActivityAction;
   /**
    * Short explanation reported by the source for its action (for example the
@@ -52,6 +67,7 @@ export interface ActivityLogFilters {
   websiteId?: string;
   status?: number;
   action?: ActivityAction;
+  severity?: ActivitySeverity;
   dataSource?: string;
   search?: string;
   from?: Date;
@@ -71,6 +87,7 @@ export function fetchActivityLogs(
   if (filters.websiteId) params.set('websiteId', filters.websiteId);
   if (filters.status !== undefined) params.set('status', String(filters.status));
   if (filters.action) params.set('action', filters.action);
+  if (filters.severity) params.set('severity', filters.severity);
   if (filters.dataSource) params.set('dataSource', filters.dataSource);
   if (filters.search) params.set('search', filters.search);
   if (filters.from) params.set('from', filters.from.toISOString());
