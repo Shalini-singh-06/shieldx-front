@@ -28,6 +28,7 @@ import { InvestigationPage } from '@/pages/investigation/InvestigationPage';
 import { ApiSecurityPage } from '@/pages/api-security/ApiSecurityPage';
 import { SecurityEventsPage } from '@/pages/events/SecurityEventsPage';
 import { ActivityLogsPage } from '@/pages/activity/ActivityLogsPage';
+import { GatewayHealthPage } from '@/pages/gateways/GatewayHealthPage';
 import { SecurityIncidentsPage } from '@/pages/incidents/SecurityIncidentsPage';
 import { IncidentDetailPage } from '@/pages/incidents/IncidentDetailPage';
 import { IncidentReportsPage } from '@/pages/incidents/IncidentReportsPage';
@@ -101,6 +102,14 @@ export default function App() {
               element={
                 <RequirePermission permission="security_event:read" title="Activity Logs">
                   <ActivityLogsPage />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="/gateway-health"
+              element={
+                <RequirePermission permission="security_event:read" title="Gateway Health">
+                  <GatewayHealthPage />
                 </RequirePermission>
               }
             />

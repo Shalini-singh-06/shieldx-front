@@ -7,12 +7,15 @@ import {
   CheckCircle2,
   CircleAlert,
   Globe2,
+  HeartPulse,
   Layers,
   Lock,
   RefreshCw,
+  ServerCog,
   ShieldCheck,
   ShieldQuestion,
   Siren,
+  WifiOff,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -46,6 +49,12 @@ import { useApiResource } from '@/hooks/useApiResource';
 import { fetchWebsiteSecurityEvents, fetchWebsiteSecurityStatus } from '@/services/api/security';
 import { analyticsRangeDays } from '@/services/api/analytics';
 import { fetchActivityLogs, type ActivityAction } from '@/services/api/activity';
+import {
+  formatSignalAge,
+  gatewayStatusLabel,
+  gatewayStatusVariant,
+  telemetryStatusMessage,
+} from '@/lib/gatewayHealth';
 import type { RangeKey } from '@/services/domain-types';
 import { formatCompact, formatDateTime, formatNumber } from '@/lib/utils';
 
@@ -349,6 +358,152 @@ export function WebsiteSecurityPage() {
                       is not a manual claim.
                     </p>
                   )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <HeartPulse className="h-4 w-4 text-sky-300" />
+                      Gateway telemetry
+                    </CardTitle>
+                    <CardDescription>
+                      Health comes from a verified heartbeat or an accepted ingest batch, never from
+                      old event records.
+                    </CardDescription>
+                  </div>
+                  <Badge variant={gatewayStatusVariant(data.telemetry.status)}>
+                    {gatewayStatusLabel(data.telemetry.status)}
+                  </Badge>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-start gap-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2">
+                    {data.telemetry.status === 'HEALTHY' ? (
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                    ) : data.telemetry.status === 'OFFLINE' ? (
+                      <WifiOff className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-300" />
+                    ) : (
+                      <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
+                    )}
+                    <p className="text-[11px] leading-5 text-muted-foreground">
+                      {data.telemetry.message || telemetryStatusMessage(data.telemetry.status)}
+                    </p>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="space-y-1">
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        Last verified signal
+                      </p>
+                      <p className="text-sm text-slate-200">
+                        {formatSignalAge(
+                          data.telemetry.lastSignalAt
+                            ? Math.max(
+                                0,
+                                Math.floor(
+                                  (Date.now() - new Date(data.telemetry.lastSignalAt).getTime()) /
+                                    1000,
+                                ),
+                              )
+                            : null,
+                        )}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {data.telemetry.lastSignalAt
+                          ? formatDateTime(data.telemetry.lastSignalAt)
+                          : 'No verified signal yet'}
+                      </p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        Last heartbeat
+                      </p>
+                      <p className="text-sm text-slate-200">
+                        {data.telemetry.lastHeartbeatAt
+                          ? formatDateTime(data.telemetry.lastHeartbeatAt)
+                          : 'Not recorded'}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">ShieldX receive time</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        Last event received
+                      </p>
+                      <p className="text-sm text-slate-200">
+                        {data.telemetry.lastEventAt
+                          ? formatDateTime(data.telemetry.lastEventAt)
+                          : 'Not recorded'}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {formatNumber(data.telemetry.totalEventsReceived)} events received
+                      </p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        Failed ingest attempts
+                      </p>
+                      <p className="text-sm text-slate-200">
+                        {formatNumber(data.telemetry.failedIngestAttempts)}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {data.telemetry.lastFailureAt
+                          ? `Last ${formatDateTime(data.telemetry.lastFailureAt)}`
+                          : 'None recorded'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {data.telemetry.gateways.length > 0 ? (
+                    <div className="space-y-1">
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        Reporting gateways
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {data.telemetry.gateways.map((gateway) => (
+                          <Badge
+                            key={gateway.gatewayId}
+                            variant={gatewayStatusVariant(gateway.status)}
+                          >
+                            <ServerCog className="h-3 w-3" />
+                            <span className="font-mono">{gateway.gatewayId}</span>
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {data.telemetry.alerts.length > 0 ? (
+                    <ul className="space-y-2">
+                      {data.telemetry.alerts.map((alert) => (
+                        <li
+                          key={`${alert.kind}-${alert.title}`}
+                          className="flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2"
+                        >
+                          <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
+                          <div>
+                            <p className="text-[11px] font-medium text-amber-200">{alert.title}</p>
+                            <p className="mt-0.5 text-[10px] leading-4 text-amber-100/75">
+                              {alert.message}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[10px] leading-4 text-muted-foreground">
+                      A website with no traffic is not treated as broken, and no events does not
+                      mean this website is secure.
+                    </p>
+                    <Button asChild size="sm" variant="outline">
+                      <Link to="/gateway-health">
+                        <HeartPulse className="mr-1.5 h-3.5 w-3.5" />
+                        Gateway health
+                      </Link>
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
 

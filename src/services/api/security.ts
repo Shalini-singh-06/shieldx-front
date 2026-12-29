@@ -1,4 +1,5 @@
 import { apiDownload, apiRequest } from './client';
+import type { WebsiteTelemetry } from './gateways';
 import type { ApiEnvironment, Page } from './websites';
 
 export type ApiWafAction = 'BLOCK' | 'CHALLENGE' | 'LOG';
@@ -329,6 +330,8 @@ export interface ApiWebsiteSecurityStatus {
     protectionActivatedAt: string | null;
   };
   protection: ApiProtectionState;
+  /** Verified gateway telemetry for this website. Never a health guess. */
+  telemetry: WebsiteTelemetry;
   domains: Array<{
     id: string;
     domain: string;

@@ -13,6 +13,7 @@ import {
   Fingerprint,
   Gauge,
   Globe2,
+  HeartPulse,
   History,
   KeyRound,
   Layers,
@@ -147,6 +148,13 @@ export const navGroups: NavGroup[] = [
         to: '/activity-logs',
         icon: History,
         description: 'Website request and response history',
+        permission: 'security_event:read',
+      },
+      {
+        label: 'Gateway Health',
+        to: '/gateway-health',
+        icon: HeartPulse,
+        description: 'Verified heartbeat and ingest telemetry',
         permission: 'security_event:read',
       },
       {
