@@ -16,15 +16,25 @@ export type ActivityAction =
 
 export type ActivitySeverity = 'INFO' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
+/** Presets resolved by the API in the organization's timezone. */
+export type ActivityRangeKey = 'today' | '24h' | '7d' | '30d';
+
 export interface ActivityLogRow {
   id: string;
   organizationId: string;
   websiteId: string | null;
   incidentId: string | null;
+  /** When ShieldX linked the row to an incident; null for older rows. */
+  incidentLinkedAt: string | null;
+  /** Canonical event id reported by the source, when available. */
+  eventId: string | null;
   requestId: string;
   method: string;
   path: string;
+  /** Request time; derived from response time and duration when both exist. */
   requestAt: string;
+  /** Source-reported event time (gateway clock). */
+  occurredAt: string | null;
   responseAt: string | null;
   durationMs: number | null;
   statusCode: number | null;
@@ -43,6 +53,8 @@ export interface ActivityLogRow {
   respondingService: string | null;
   dataSource: string;
   metadata: Record<string, unknown>;
+  /** ShieldX ingestion time. */
+  createdAt: string;
   website?: { id: string; name: string; domain: string } | null;
   incident?: {
     id: string;
@@ -50,6 +62,29 @@ export interface ActivityLogRow {
     title: string;
     status: string;
   } | null;
+}
+
+/** The stored security event written from the same canonical event. */
+export interface ActivitySecurityEvent {
+  id: string;
+  eventId: string;
+  occurredAt: string;
+  receivedAt: string;
+  gatewayId: string;
+  requestId: string;
+  sourceIp: string;
+  method: string;
+  path: string;
+  statusCode: number;
+  ruleId: string;
+  category: string;
+  severity: ActivitySeverity;
+  action: 'ALLOW' | 'BLOCK' | 'CHALLENGE' | 'LOG';
+  metadata: Record<string, unknown>;
+}
+
+export interface ActivityLogDetail extends ActivityLogRow {
+  securityEvent: ActivitySecurityEvent | null;
 }
 
 export interface ActivityLogPage {
@@ -61,6 +96,10 @@ export interface ActivityLogPage {
   timezone: string;
   /** Data sources with at least one stored record in this organization. */
   dataSources: string[];
+  /** HTTP methods with at least one stored record. */
+  methods: string[];
+  /** Responding services with at least one stored record. */
+  respondingServices: string[];
 }
 
 export interface ActivityLogFilters {
@@ -68,8 +107,11 @@ export interface ActivityLogFilters {
   status?: number;
   action?: ActivityAction;
   severity?: ActivitySeverity;
+  method?: string;
+  respondingService?: string;
   dataSource?: string;
   search?: string;
+  range?: ActivityRangeKey;
   from?: Date;
   to?: Date;
   limit?: number;
@@ -88,8 +130,11 @@ export function fetchActivityLogs(
   if (filters.status !== undefined) params.set('status', String(filters.status));
   if (filters.action) params.set('action', filters.action);
   if (filters.severity) params.set('severity', filters.severity);
+  if (filters.method) params.set('method', filters.method);
+  if (filters.respondingService) params.set('respondingService', filters.respondingService);
   if (filters.dataSource) params.set('dataSource', filters.dataSource);
   if (filters.search) params.set('search', filters.search);
+  if (filters.range) params.set('range', filters.range);
   if (filters.from) params.set('from', filters.from.toISOString());
   if (filters.to) params.set('to', filters.to.toISOString());
   return apiRequest<ActivityLogPage>(
@@ -102,8 +147,8 @@ export function fetchActivityLog(
   organizationId: string,
   activityLogId: string,
   signal?: AbortSignal,
-): Promise<ActivityLogRow> {
-  return apiRequest<ActivityLogRow>(
+): Promise<ActivityLogDetail> {
+  return apiRequest<ActivityLogDetail>(
     `/organizations/${organizationId}/activity-logs/${activityLogId}`,
     { signal },
   );
