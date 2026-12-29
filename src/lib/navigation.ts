@@ -116,6 +116,18 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
+    label: 'Infrastructure Security',
+    items: [
+      {
+        label: 'SSL & Certificates',
+        to: '/ssl-certificates',
+        icon: ShieldCheck,
+        description: 'Live TLS checks, expiry and chain validation',
+        permission: 'domain:read',
+      },
+    ],
+  },
+  {
     label: 'Monitor',
     items: [
       {

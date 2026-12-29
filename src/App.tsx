@@ -51,6 +51,8 @@ import { IncidentSummaryPage } from '@/pages/executive/IncidentSummaryPage';
 import { RecommendationsPage } from '@/pages/executive/RecommendationsPage';
 import { ExecutiveReportsPage } from '@/pages/executive/ExecutiveReportsPage';
 import { SecurityHealthPage } from '@/pages/security-health/SecurityHealthPage';
+import { SslCertificatesPage } from '@/pages/ssl/SslCertificatesPage';
+import { SslCertificateDetailPage } from '@/pages/ssl/SslCertificateDetailPage';
 import { NotificationsPage } from '@/pages/notifications/NotificationsPage';
 import { DocsPage } from '@/pages/docs/DocsPage';
 import { ProductAnalyticsPage } from '@/pages/platform/ProductAnalyticsPage';
@@ -187,6 +189,22 @@ export default function App() {
               element={
                 <RequirePermission permission="security_health:read" title="Security Health Score">
                   <SecurityHealthPage />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="/ssl-certificates"
+              element={
+                <RequirePermission permission="domain:read" title="SSL & Certificates">
+                  <SslCertificatesPage />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="/ssl-certificates/:targetId"
+              element={
+                <RequirePermission permission="domain:read" title="SSL & Certificates">
+                  <SslCertificateDetailPage />
                 </RequirePermission>
               }
             />
