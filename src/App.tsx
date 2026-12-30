@@ -26,6 +26,8 @@ import { BotManagementPage } from '@/pages/bots/BotManagementPage';
 import { ThreatIntelligencePage } from '@/pages/threat/ThreatIntelligencePage';
 import { InvestigationPage } from '@/pages/investigation/InvestigationPage';
 import { ApiSecurityPage } from '@/pages/api-security/ApiSecurityPage';
+import { ApiAttackSurfacePage } from '@/pages/api-security/ApiAttackSurfacePage';
+import { ApiEndpointDetailPage } from '@/pages/api-security/ApiEndpointDetailPage';
 import { SecurityEventsPage } from '@/pages/events/SecurityEventsPage';
 import { ActivityLogsPage } from '@/pages/activity/ActivityLogsPage';
 import { GatewayHealthPage } from '@/pages/gateways/GatewayHealthPage';
@@ -98,6 +100,11 @@ export default function App() {
             <Route path="/investigation" element={<InvestigationPage />} />
             <Route path="/investigation/:eventId" element={<InvestigationPage />} />
             <Route path="/api-security" element={<ApiSecurityPage />} />
+            <Route path="/api-security/attack-surface" element={<ApiAttackSurfacePage />} />
+            <Route
+              path="/api-security/attack-surface/:endpointId"
+              element={<ApiEndpointDetailPage />}
+            />
             <Route path="/events" element={<SecurityEventsPage />} />
             <Route
               path="/activity-logs"

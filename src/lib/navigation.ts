@@ -32,6 +32,7 @@ import {
   TrendingUp,
   UserCircle,
   Users,
+  Waypoints,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -201,6 +202,18 @@ export const navGroups: NavGroup[] = [
         to: '/ai-analyst',
         icon: BrainCircuit,
         description: 'Ask questions about recorded telemetry',
+      },
+    ],
+  },
+  {
+    label: 'Application Security',
+    items: [
+      {
+        label: 'API Attack Surface',
+        to: '/api-security/attack-surface',
+        icon: Waypoints,
+        description: 'Discovered API endpoints, evidence and schema history',
+        permission: 'api_security:read',
       },
     ],
   },
