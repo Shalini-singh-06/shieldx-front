@@ -29,6 +29,7 @@ import {
   ShieldCheck,
   ShieldQuestion,
   Siren,
+  Timer,
   TrendingUp,
   UserCircle,
   Users,
@@ -202,6 +203,18 @@ export const navGroups: NavGroup[] = [
         to: '/ai-analyst',
         icon: BrainCircuit,
         description: 'Ask questions about recorded telemetry',
+      },
+    ],
+  },
+  {
+    label: 'Performance',
+    items: [
+      {
+        label: 'Security Performance',
+        to: '/performance',
+        icon: Timer,
+        description: 'Latency, slow requests and security gateway impact',
+        permission: 'security_event:read',
       },
     ],
   },

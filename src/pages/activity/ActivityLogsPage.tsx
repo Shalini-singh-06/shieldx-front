@@ -251,14 +251,21 @@ export function ActivityLogsPage() {
   const [searchParams] = useSearchParams();
 
   const [websiteId, setWebsiteId] = useState(searchParams.get('websiteId') ?? 'all');
-  const [range, setRange] = useState<ActivityRangeKey>('7d');
+  const [range, setRange] = useState<ActivityRangeKey>(() => {
+    // Deep links from performance slow requests can point at older telemetry;
+    // only accept a known preset so the filters never receive an invalid value.
+    const requested = searchParams.get('range');
+    return requested === 'today' || requested === '24h' || requested === '7d' || requested === '30d'
+      ? requested
+      : '7d';
+  });
   const [status, setStatus] = useState('all');
   const [action, setAction] = useState<'all' | ActivityAction>('all');
   const [severity, setSeverity] = useState<'all' | ActivitySeverity>('all');
   const [method, setMethod] = useState('all');
   const [respondingService, setRespondingService] = useState('all');
   const [dataSource, setDataSource] = useState('all');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<ActivityLogRow | null>(null);
   const [exporting, setExporting] = useState(false);

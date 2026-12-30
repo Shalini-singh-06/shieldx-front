@@ -31,6 +31,7 @@ import { ApiEndpointDetailPage } from '@/pages/api-security/ApiEndpointDetailPag
 import { SecurityEventsPage } from '@/pages/events/SecurityEventsPage';
 import { ActivityLogsPage } from '@/pages/activity/ActivityLogsPage';
 import { GatewayHealthPage } from '@/pages/gateways/GatewayHealthPage';
+import { SecurityPerformancePage } from '@/pages/performance/SecurityPerformancePage';
 import { SecurityIncidentsPage } from '@/pages/incidents/SecurityIncidentsPage';
 import { IncidentDetailPage } from '@/pages/incidents/IncidentDetailPage';
 import { IncidentReportsPage } from '@/pages/incidents/IncidentReportsPage';
@@ -119,6 +120,14 @@ export default function App() {
               element={
                 <RequirePermission permission="security_event:read" title="Gateway Health">
                   <GatewayHealthPage />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="/performance"
+              element={
+                <RequirePermission permission="security_event:read" title="Security Performance">
+                  <SecurityPerformancePage />
                 </RequirePermission>
               }
             />
